@@ -1,0 +1,108 @@
+# MyShell — Báo cáo tóm tắt
+
+**Đề tài 4:** Xây dựng ứng dụng shell (tương tự bash) — ngôn ngữ C, chạy trên Linux.
+
+## 1. Các chức năng
+
+| Chức năng | Ví dụ |
+|---|---|
+| Lệnh ngoại trú (tìm trong `PATH` bằng `execvp`) | `ls -l`, `sort numbers.txt` |
+| Lệnh nội trú | `cd`, `cd -`, `cd` (về HOME), `pwd`, `echo [-n]`, `export`, `unset`, `jobs`, `fg`, `help`, `exit` |
+| Redirection | `sort < numbers.txt > out.txt`, `echo them >> out.txt` |
+| Pipe (nhiều lệnh) | `cat fruits.txt \| sort \| uniq -c` |
+| Chạy nền `&` | `sleep 5 &` → in `[1] <pid>`; khi xong in `[1]+ Done ...`; `jobs`, `fg %1` |
+| Ngoặc đơn `'..'` | `echo '$HOME *'` → in nguyên văn |
+| Ngoặc kép `".."` | `echo "Home: $HOME"` → expand biến, không expand wildcard |
+| Backtick `` `..` `` | ``echo So file: `ls \| wc -l` `` |
+| Wildcard `*`, `?`, `[..]` | `ls *.txt`, `echo file?.txt` |
+| Biến môi trường | `$HOME`, `${HOME}`, `$?` (mã thoát lệnh trước) |
+| Ký tự thoát, comment | `echo \$HOME`, `# chú thích` |
+| Ctrl+C / Ctrl+D | Ctrl+C huỷ lệnh đang chạy, không thoát shell; Ctrl+D thoát |
+| Chạy script | `./myshell file.sh` chạy lần lượt từng dòng |
+
+### Kiến trúc
+
+```
+dòng lệnh → parser.c → expander.c → executor.c ─┬→ builtins.c (chạy trong shell)
+            (tách từ,   (bỏ ngoặc,   (fork/exec, │
+             | < > &)    $VAR, `..`,  pipe, dup2) └→ jobs.c (job nền)
+                         glob *?)
+```
+Các module chỉ phụ thuộc nhau qua `src/shell.h` (struct `Command`, `Pipeline`).
+
+## 2. Mức độ hoàn thiện
+
+**Đã hoàn thành toàn bộ yêu cầu đề bài**: lệnh nội trú/ngoại trú, redirection, pipe, chạy nền `&`,
+các lệnh `cd`, `pwd`, `echo`,..., ba loại ngoặc và wildcard `*` `?`.
+
+Kiểm thử: `make test` chạy `tests/cases.sh` bằng cả `bash` và `myshell` rồi so sánh output.
+
+**Hạn chế (chưa làm):**
+- Chưa có `;`, `&&`, `||`, `2>`, `<<` (here-doc), gán biến dạng `A=1` (dùng `export A=1`).
+- Kết quả của `$VAR` và `` `..` `` không bị tách thành nhiều đối số như bash.
+- Chưa có Ctrl+Z / `bg` (dừng và tiếp tục job), chưa có lịch sử lệnh và tự hoàn thành bằng phím Tab.
+- `fg` chỉ chờ job kết thúc; job nền đọc stdin từ `/dev/null`.
+
+## 3. Phân công nhiệm vụ
+
+| Thành viên | MSSV | Nhiệm vụ |
+|---|---|---|
+| Nguyễn Trọng Đăng | 202414613 | `parser.c`: tách lệnh, nhận diện ngoặc, `\|`, `<`, `>`, `>>`, `&`, báo lỗi cú pháp |
+| Nguyễn Đặng Anh Dũng | 202414619 | `expander.c`: ngoặc `'..'` `".."` `` `..` ``, biến `$VAR` `$?`, wildcard |
+| Nguyễn Lê Quang Anh | 202414611 | `executor.c`, `jobs.c`, `main.c`: fork/exec, pipe, redirect, chạy nền, Ctrl+C; tích hợp các module |
+| Đàm Thế Anh (nhóm trưởng) | 202414607 | `builtins.c`: các lệnh nội trú; dữ liệu mẫu, kiểm thử; điều phối nhóm, review/merge code, tổng hợp báo cáo |
+
+Chi tiết: xem `PHAN-CONG.md`.
+
+## 4. Hướng dẫn cài đặt, dịch và sử dụng
+
+### Yêu cầu
+Linux (Ubuntu, Debian, ...) hoặc WSL trên Windows, có `gcc` và `make`:
+```sh
+sudo apt install build-essential
+```
+> Trên Windows: mở PowerShell quyền Admin, chạy `wsl --install`, khởi động lại máy, rồi làm các bước dưới trong Ubuntu.
+
+### Dịch
+```sh
+cd myshell
+make            # tạo file chạy ./myshell
+make test       # so sánh output với bash, in PASS nếu đúng
+make clean      # xoá file đã dịch
+```
+
+### Sử dụng
+```sh
+./myshell                          # chế độ tương tác
+./myshell tests/demo_background.sh # chạy script demo chạy nền
+```
+Ví dụ một phiên làm việc (dùng dữ liệu mẫu trong `samples/`):
+```
+myshell:/home/u/myshell$ cd samples
+myshell:/home/u/myshell/samples$ ls *.txt
+file1.txt  file2.txt  fruits.txt  numbers.txt
+myshell:/home/u/myshell/samples$ cat fruits.txt | sort | uniq -c > dem.txt
+myshell:/home/u/myshell/samples$ cat < dem.txt
+      2 cam
+      1 chuoi
+      3 tao
+      1 xoai
+myshell:/home/u/myshell/samples$ echo '$HOME' "$HOME" `pwd`
+$HOME /home/u /home/u/myshell/samples
+myshell:/home/u/myshell/samples$ sleep 3 &
+[1] 12345
+myshell:/home/u/myshell/samples$ jobs
+[1]  Running		sleep 3 &
+myshell:/home/u/myshell/samples$ exit
+```
+
+### Cấu trúc thư mục
+```
+myshell/
+├── src/         mã nguồn (shell.h, main.c, parser.c, expander.c, executor.c, jobs.c, builtins.c)
+├── samples/     dữ liệu mẫu (file1.txt, file2.txt, fruits.txt, numbers.txt, notes.log)
+├── tests/       cases.sh, compare.sh (make test), demo_background.sh
+├── Makefile
+├── README.md    báo cáo này
+└── PHAN-CONG.md phân công chi tiết + lịch 2 tuần
+```
