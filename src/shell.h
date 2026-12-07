@@ -25,7 +25,7 @@ typedef struct {
 
 extern int last_status;      /* exit status của lệnh cuối, dùng cho $? */
 
-/* main.c */
+/* main.c — Thành viên 4 */
 int run_line(const char *line);              /* parse + expand + execute 1 dòng */
 
 /* parser.c — Thành viên 1 */
@@ -38,7 +38,7 @@ int expand_pipeline(Pipeline *pl);           /* 0 = ok, -1 = lỗi */
 /* executor.c — Thành viên 3 */
 int execute_pipeline(Pipeline *pl);          /* trả về exit status */
 
-/* jobs.c — Thành viên 3 */
+/* jobs.c — Thành viên 1 */
 int  jobs_add(pid_t pgid, const char *cmd);  /* trả về số thứ tự job */
 void jobs_reap(void);                        /* dọn job nền đã xong, in "Done" */
 void jobs_print(void);

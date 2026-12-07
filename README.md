@@ -47,10 +47,10 @@ Kiểm thử: `make test` chạy `tests/cases.sh` bằng cả `bash` và `myshel
 
 | Thành viên | MSSV | Nhiệm vụ |
 |---|---|---|
-| Nguyễn Trọng Đăng | 202414613 | `parser.c`: tách lệnh, nhận diện ngoặc, `\|`, `<`, `>`, `>>`, `&`, báo lỗi cú pháp |
+| Nguyễn Trọng Đăng | 202414613 | `parser.c`: tách lệnh, nhận diện ngoặc, `\|`, `<`, `>`, `>>`, `&`, báo lỗi cú pháp; `jobs.c`: bảng job nền, `jobs`, `fg` |
 | Nguyễn Đặng Anh Dũng | 202414619 | `expander.c`: ngoặc `'..'` `".."` `` `..` ``, biến `$VAR` `$?`, wildcard |
-| Nguyễn Lê Quang Anh | 202414611 | `executor.c`, `jobs.c`, `main.c`: fork/exec, pipe, redirect, chạy nền, Ctrl+C; tích hợp các module |
-| Đàm Thế Anh (nhóm trưởng) | 202414607 | `builtins.c`: các lệnh nội trú; dữ liệu mẫu, kiểm thử; điều phối nhóm, review/merge code, tổng hợp báo cáo |
+| Nguyễn Lê Quang Anh | 202414611 | `executor.c`: fork/exec, pipe, redirect, chạy nền; dữ liệu mẫu, kiểm thử (`make test`) |
+| Đàm Thế Anh (nhóm trưởng) | 202414607 | `builtins.c`: các lệnh nội trú; `main.c`: vòng lặp chính, Ctrl+C/Ctrl+D; điều phối nhóm, review/merge code, tổng hợp báo cáo |
 
 Chi tiết: xem `PHAN-CONG.md`.
 
