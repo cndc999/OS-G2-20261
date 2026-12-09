@@ -13,9 +13,9 @@
 | Chạy nền `&` | `sleep 5 &` → in `[1] <pid>`; khi xong in `[1]+ Done ...`; `jobs`, `fg %1` |
 | Ngoặc đơn `'..'` | `echo '$HOME *'` → in nguyên văn |
 | Ngoặc kép `".."` | `echo "Home: $HOME"` → expand biến, không expand wildcard |
-| Backtick `` `..` `` | ``echo So file: `ls \| wc -l` `` |
+| Backtick `` `..` `` | ``echo So file: `ls \| wc -l` ``, ``cat `ls file*.txt` `` (kết quả được tách thành nhiều đối số) |
 | Wildcard `*`, `?`, `[..]` | `ls *.txt`, `echo file?.txt` |
-| Biến môi trường | `$HOME`, `${HOME}`, `$?` (mã thoát lệnh trước), `~` và `~/...` |
+| Biến môi trường | `$HOME`, `${HOME}`, `$?` (mã thoát lệnh trước), `~` và `~/...`; `$F` không trong ngoặc được tách theo dấu cách như bash, `"$F"` giữ nguyên 1 đối số |
 | Ký tự thoát, comment | `echo \$HOME`, `# chú thích` |
 | Ctrl+C / Ctrl+D | Ctrl+C huỷ lệnh đang chạy, không thoát shell; Ctrl+D thoát. Ctrl+\ và Ctrl+Z không làm shell chết/dừng |
 | Chạy script | `./myshell file.sh` chạy lần lượt từng dòng; Ctrl+C dừng cả script (như bash) |
@@ -43,7 +43,7 @@ Kiểm thử: `make test` chạy `tests/cases.sh` bằng cả `bash` và `myshel
 - Chưa có redirect theo số fd (`2>`, `2>&1`): myshell báo "chưa hỗ trợ" thay vì chạy sai.
 - `&` chỉ được đứng cuối dòng: `a & b` bị báo lỗi cú pháp (bash chạy `a` ở nền rồi chạy `b`).
 - Chưa có `~user` (chỉ có `~` và `~/...`).
-- Kết quả của `$VAR` và `` `..` `` không bị tách thành nhiều đối số như bash.
+- Tách từ chỉ theo dấu cách, tab, xuống dòng (chưa đọc biến `IFS`).
 - Chưa có Ctrl+Z / `bg` (dừng và tiếp tục job): Ctrl+Z bị bỏ qua. Chưa có lịch sử lệnh và tự hoàn thành bằng phím Tab.
 - `fg` chỉ chờ job kết thúc; job nền đọc stdin từ `/dev/null`.
 

@@ -1,8 +1,9 @@
 /* expander.cpp — biến từ thô thành argv: bỏ ngoặc, expand $VAR, `lệnh`, ~, wildcard * ? [.
  *   '...'  : giữ nguyên tất cả
- *   "..."  : chỉ expand $VAR và `lệnh`
- *   không ngoặc : expand $VAR, `lệnh`, ~, wildcard
- * Song song tạo 2 chuỗi: lit (giá trị thật) và pat (mẫu glob, ký tự trong ngoặc được escape). */
+ *   "..."  : chỉ expand $VAR và `lệnh`, kết quả là 1 đối số
+ *   không ngoặc : expand $VAR, `lệnh`, ~, wildcard; kết quả của $VAR và `lệnh` được tách
+ *                 theo dấu cách/tab/xuống dòng thành nhiều đối số (word splitting như bash)
+ * Mỗi đối số (Field) có 2 chuỗi: lit (giá trị thật) và pat (mẫu glob, ký tự trong ngoặc được escape). */
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
@@ -19,26 +20,50 @@
 static char at(const std::string &s, size_t k) { return k < s.size() ? s[k] : '\0'; }
 
 namespace {
-struct Word {
+struct Field {
     std::string lit, pat;
     bool wild = false;    /* có * ? [ không nằm trong ngoặc */
-    bool quoted = false;  /* có dấu ngoặc: từ rỗng vẫn giữ lại (vd "") */
+    bool quoted = false;  /* có dấu ngoặc: đối số rỗng vẫn giữ lại (vd "") */
+};
+
+/* 1 từ thô có thể expand ra nhiều đối số: `cur` đang ghép, `done` đã xong */
+struct Word {
+    Field cur;
+    std::vector<Field> done;
 
     void put(char c, bool in_quote)
     {
-        lit += c;
-        if (in_quote && std::strchr("*?[\\", c)) pat += '\\';
-        pat += c;
+        cur.lit += c;
+        if (in_quote && std::strchr("*?[\\", c)) cur.pat += '\\';
+        if (!in_quote && (c == '*' || c == '?' || c == '[')) cur.wild = true;
+        cur.pat += c;
     }
     void put_str(const std::string &s)
     {
         for (char c : s) put(c, true);
     }
+    /* kết quả $VAR / `lệnh` không nằm trong ngoặc: dấu cách, tab, xuống dòng ngăn cách
+     * các đối số; ký tự * ? [ trong kết quả vẫn được expand wildcard (như bash) */
+    void put_split(const std::string &s)
+    {
+        for (char c : s) {
+            if (c == ' ' || c == '\t' || c == '\n')
+                end_field();
+            else
+                put(c, false);
+        }
+    }
+    /* kết thúc đối số đang ghép; rỗng mà không có ngoặc ($KHONG_CO) thì bỏ */
+    void end_field()
+    {
+        if (!cur.lit.empty() || cur.quoted) done.push_back(cur);
+        cur = Field{};
+    }
 };
 }  // namespace
 
 /* $NAME, ${NAME}, $? — i trỏ vào '$', trả về vị trí sau biến */
-static size_t expand_var(Word &w, const std::string &s, size_t i)
+static size_t expand_var(Word &w, const std::string &s, size_t i, bool quoted)
 {
     i++;
     if (at(s, i) == '?') {
@@ -54,7 +79,12 @@ static size_t expand_var(Word &w, const std::string &s, size_t i)
         w.put('$', true);  /* '$' đứng một mình là ký tự thường */
         return i;
     }
-    if (const char *v = std::getenv(name.c_str())) w.put_str(v);
+    if (const char *v = std::getenv(name.c_str())) {
+        if (quoted)
+            w.put_str(v);
+        else
+            w.put_split(v);
+    }
     return i;
 }
 
@@ -101,9 +131,10 @@ static size_t expand_cmd(Word &w, const std::string &s, size_t i, bool quoted)
 
     out.erase(std::remove(out.begin(), out.end(), '\0'), out.end());  /* bash cũng bỏ byte NUL */
     while (!out.empty() && out.back() == '\n') out.pop_back();       /* bỏ \n cuối như bash */
-    /* shortcut: không tách từ theo kết quả, chỉ đổi \n thành dấu cách khi không có ngoặc */
-    if (!quoted) std::replace(out.begin(), out.end(), '\n', ' ');
-    w.put_str(out);
+    if (quoted)
+        w.put_str(out);
+    else
+        w.put_split(out);
     return end + 1;
 }
 
@@ -120,17 +151,17 @@ static void expand_word(const std::string &s, Args &argv)
     while (i < s.size()) {
         char c = s[i];
         if (c == '\'') {
-            w.quoted = true;
+            w.cur.quoted = true;
             for (i++; i < s.size() && s[i] != '\''; i++) w.put(s[i], true);
             i++;
         } else if (c == '"') {
-            w.quoted = true;
+            w.cur.quoted = true;
             for (i++; i < s.size() && s[i] != '"';) {
                 if (s[i] == '\\' && at(s, i + 1) && std::strchr("\"\\$`", s[i + 1])) {
                     w.put(s[i + 1], true);
                     i += 2;
                 } else if (s[i] == '$') {
-                    i = expand_var(w, s, i);
+                    i = expand_var(w, s, i, true);
                 } else if (s[i] == '`') {
                     i = expand_cmd(w, s, i, true);
                 } else {
@@ -139,29 +170,30 @@ static void expand_word(const std::string &s, Args &argv)
             }
             i++;
         } else if (c == '\\') {
-            w.quoted = true;
+            w.cur.quoted = true;
             i++;
             if (i < s.size()) w.put(s[i++], true);
         } else if (c == '$') {
-            i = expand_var(w, s, i);
+            i = expand_var(w, s, i, false);
         } else if (c == '`') {
             i = expand_cmd(w, s, i, false);
         } else {
-            if (c == '*' || c == '?' || c == '[') w.wild = true;
             w.put(s[i++], false);
         }
     }
+    w.end_field();
 
-    if (w.wild) {
-        glob_t g;
-        int r = glob(w.pat.c_str(), 0, nullptr, &g);
-        if (r == 0)
-            for (size_t k = 0; k < g.gl_pathc; k++) argv.emplace_back(g.gl_pathv[k]);
-        globfree(&g);
-        if (r == 0) return;
+    for (const Field &f : w.done) {
+        if (f.wild) {
+            glob_t g;
+            int r = glob(f.pat.c_str(), 0, nullptr, &g);
+            if (r == 0)
+                for (size_t k = 0; k < g.gl_pathc; k++) argv.emplace_back(g.gl_pathv[k]);
+            globfree(&g);
+            if (r == 0) continue;
+        }
+        argv.push_back(f.lit);  /* không khớp file nào -> giữ nguyên chữ (như bash) */
     }
-    /* không khớp file nào -> giữ nguyên chữ (như bash); từ rỗng không ngoặc ($KHONG_CO) -> bỏ */
-    if (!w.lit.empty() || w.quoted) argv.push_back(w.lit);
 }
 
 static bool expand_redirect(std::optional<std::string> &target)

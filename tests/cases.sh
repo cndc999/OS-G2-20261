@@ -17,6 +17,15 @@ echo ~ ~/samples
 export GREETING=xin_chao
 echo $GREETING ${GREETING}_ban
 echo $KHONG_TON_TAI end
+# Tách từ: kết quả $VAR và `..` không trong ngoặc thành nhiều đối số
+cat `ls file*.txt`
+wc -l `echo fruits.txt numbers.txt`
+export F="  file1.txt   file2.txt  "
+cat $F
+echo "[$F]" [$F]
+echo a`echo "b c"`d
+export P="*.txt"
+echo $P "$P"
 # Wildcard * ?
 echo *.txt
 echo file?.txt
