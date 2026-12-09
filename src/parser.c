@@ -19,7 +19,17 @@ static char *read_word(const char **pp)
         } else if (*p == '\'' || *p == '"' || *p == '`') {
             char q = *p++;
             while (*p && *p != q) {
-                if (q != '\'' && *p == '\\' && p[1]) p++;  /* trong ".." và `..` cho phép \" \` */
+                if (q != '\'' && *p == '\\' && p[1]) {
+                    p++;  /* trong ".." và `..` cho phép \" \` */
+                } else if (q == '"' && *p == '`') {
+                    /* `..` nằm trong ".." cũng phải có dấu đóng */
+                    for (p++; *p && *p != '`'; p++)
+                        if (*p == '\\' && p[1]) p++;
+                    if (!*p) {
+                        q = '`';
+                        break;
+                    }
+                }
                 p++;
             }
             if (!*p) {
@@ -71,6 +81,11 @@ int parse_line(const char *line, Pipeline *pl)
             char *w = read_word(&p);
             if (!w) goto fail;
             c->words[c->nwords++] = w;
+            if ((*p == '<' || *p == '>') && w[strspn(w, "0123456789")] == 0) {
+                /* 2> , 1>> ...: không lặng lẽ chạy `ls 2` như một đối số */
+                fprintf(stderr, "myshell: chưa hỗ trợ redirect theo số fd (%s%c)\n", w, *p);
+                goto fail;
+            }
         }
     }
 

@@ -62,7 +62,9 @@ static const char *expand_var(Word *w, const char *p)
 /* `lệnh` — chạy lệnh bằng chính shell này trong tiến trình con, lấy stdout qua pipe */
 static const char *expand_cmd(Word *w, const char *p, int quoted)
 {
-    const char *end = strchr(p + 1, '`');  /* parser đã đảm bảo có dấu đóng */
+    /* tìm dấu đóng theo đúng quy tắc của read_word (bỏ qua \x), parser đã đảm bảo có */
+    const char *end = p + 1;
+    while (*end != '`') end += end[0] == '\\' && end[1] ? 2 : 1;
     char *inner = strndup(p + 1, end - p - 1);
     int fd[2];
     if (pipe(fd) < 0) {
@@ -76,7 +78,9 @@ static const char *expand_cmd(Word *w, const char *p, int quoted)
         close(fd[0]);
         dup2(fd[1], 1);
         close(fd[1]);
-        exit(run_line(inner));
+        int st = run_line(inner);
+        fflush(stdout);
+        _exit(st);  /* không dùng exit(): nó kéo lùi vị trí đọc file script dùng chung với shell cha */
     }
     close(fd[1]);
 
@@ -123,6 +127,11 @@ static void expand_word(const char *s, char ***argv, int *argc)
     w.lit = open_memstream(&w.lbuf, &w.llen);
     w.pat = open_memstream(&w.pbuf, &w.plen);
 
+    const char *home = getenv("HOME");
+    if (s[0] == '~' && (s[1] == 0 || s[1] == '/') && home) {
+        put_str(&w, home);  /* ~ và ~/... -> $HOME (không làm ~user) */
+        s++;
+    }
     for (const char *p = s; *p;) {
         if (*p == '\'') {
             w.quoted = 1;

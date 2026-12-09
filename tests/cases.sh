@@ -11,6 +11,8 @@ echo "nested `echo inner`"
 echo `echo backtick`
 echo 'a'"b"c
 echo \$HOME \*
+echo "x `echo "a b"` y"
+echo ~ ~/samples
 # Biến môi trường
 export GREETING=xin_chao
 echo $GREETING ${GREETING}_ban

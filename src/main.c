@@ -36,12 +36,19 @@ int main(int argc, char **argv)
     }
     int interactive = in == stdin && isatty(STDIN_FILENO);
 
-    /* Ctrl+C không giết shell. Không dùng SA_RESTART để getline bị ngắt -> in lại prompt.
-     * Handler tự reset về mặc định khi tiến trình con exec. */
-    struct sigaction sa;
-    memset(&sa, 0, sizeof sa);
-    sa.sa_handler = on_sigint;
-    sigaction(SIGINT, &sa, NULL);
+    /* Chỉ ở chế độ tương tác. Khi chạy script, Ctrl+C dừng cả script như bash. */
+    if (interactive) {
+        /* Ctrl+C không giết shell. Không dùng SA_RESTART để getline bị ngắt -> in lại prompt.
+         * Handler tự reset về mặc định khi tiến trình con exec. */
+        struct sigaction sa;
+        memset(&sa, 0, sizeof sa);
+        sa.sa_handler = on_sigint;
+        sigaction(SIGINT, &sa, NULL);
+        signal(SIGQUIT, SIG_IGN);  /* Ctrl+\ không giết shell; run_child đặt lại mặc định */
+        /* shortcut: chưa có job control nên Ctrl+Z bị bỏ qua, lệnh con cũng thừa hưởng;
+         * muốn có Ctrl+Z/bg thì phải chờ bằng WUNTRACED và quản lý job bị dừng. */
+        signal(SIGTSTP, SIG_IGN);
+    }
 
     char *line = NULL;
     size_t cap = 0;

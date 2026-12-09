@@ -1,4 +1,5 @@
 /* builtins.c — lệnh nội trú. Thêm lệnh mới = viết hàm + thêm 1 dòng vào bảng `table`. */
+#include <ctype.h>
 #include <errno.h>
 #include <limits.h>
 #include <stdio.h>
@@ -63,8 +64,17 @@ static int bi_echo(char **argv)
 
 static int bi_exit(char **argv)
 {
+    int st = last_status;
+    if (argv[1]) {
+        char *end;
+        st = (int)strtol(argv[1], &end, 10);
+        if (end == argv[1] || *end) {
+            fprintf(stderr, "exit: %s: cần một số\n", argv[1]);
+            st = 2;  /* như bash */
+        }
+    }
     fflush(stdout);
-    exit(argv[1] ? atoi(argv[1]) : last_status);
+    exit(st);
 }
 
 static int bi_export(char **argv)
@@ -78,7 +88,10 @@ static int bi_export(char **argv)
         char *eq = strchr(argv[i], '=');
         if (!eq) continue;  /* `export NAME` không có giá trị: bỏ qua */
         *eq = 0;
-        if (setenv(argv[i], eq + 1, 1) < 0) {
+        /* tên hợp lệ: chữ cái hoặc _ đứng đầu, sau đó chữ, số, _ (setenv không tự kiểm tra) */
+        int ok = (isalpha((unsigned char)argv[i][0]) || argv[i][0] == '_') &&
+                 argv[i][strspn(argv[i], "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_")] == 0;
+        if (!ok || setenv(argv[i], eq + 1, 1) < 0) {
             fprintf(stderr, "export: '%s': tên không hợp lệ\n", argv[i]);
             st = 1;
         }

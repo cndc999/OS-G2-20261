@@ -6,9 +6,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/wait.h>
+#include <unistd.h>
 #include "shell.h"
 
 #define MAX_JOBS 64
+
+/* pid của shell đã tạo job. Tiến trình con (jobs | cat, `jobs`) không waitpid được
+ * các job này: waitpid trả ECHILD và job bị báo nhầm là Done. */
+static pid_t owner;
 
 typedef struct {
     int id;      /* 0 = ô trống */
@@ -26,6 +31,7 @@ int jobs_add(pid_t pgid, const char *cmd)
     for (int i = 0; i < MAX_JOBS; i++)
         if (!jobs[i].id) {
             jobs[i] = (Job){id, pgid, strdup(cmd)};
+            owner = getpid();
             return id;
         }
     fprintf(stderr, "myshell: bảng job đầy\n");
@@ -48,6 +54,7 @@ static void job_remove(Job *j)
 
 void jobs_reap(void)
 {
+    if (getpid() != owner) return;
     for (int i = 0; i < MAX_JOBS; i++)
         if (jobs[i].id && job_done(&jobs[i])) {
             printf("[%d]+  Done\t\t%s\n", jobs[i].id, jobs[i].cmd);

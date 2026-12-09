@@ -15,10 +15,10 @@
 | Ngoặc kép `".."` | `echo "Home: $HOME"` → expand biến, không expand wildcard |
 | Backtick `` `..` `` | ``echo So file: `ls \| wc -l` `` |
 | Wildcard `*`, `?`, `[..]` | `ls *.txt`, `echo file?.txt` |
-| Biến môi trường | `$HOME`, `${HOME}`, `$?` (mã thoát lệnh trước) |
+| Biến môi trường | `$HOME`, `${HOME}`, `$?` (mã thoát lệnh trước), `~` và `~/...` |
 | Ký tự thoát, comment | `echo \$HOME`, `# chú thích` |
-| Ctrl+C / Ctrl+D | Ctrl+C huỷ lệnh đang chạy, không thoát shell; Ctrl+D thoát |
-| Chạy script | `./myshell file.sh` chạy lần lượt từng dòng |
+| Ctrl+C / Ctrl+D | Ctrl+C huỷ lệnh đang chạy, không thoát shell; Ctrl+D thoát. Ctrl+\ và Ctrl+Z không làm shell chết/dừng |
+| Chạy script | `./myshell file.sh` chạy lần lượt từng dòng; Ctrl+C dừng cả script (như bash) |
 
 ### Kiến trúc
 
@@ -35,12 +35,16 @@ Các module chỉ phụ thuộc nhau qua `src/shell.h` (struct `Command`, `Pipel
 **Đã hoàn thành toàn bộ yêu cầu đề bài**: lệnh nội trú/ngoại trú, redirection, pipe, chạy nền `&`,
 các lệnh `cd`, `pwd`, `echo`,..., ba loại ngoặc và wildcard `*` `?`.
 
-Kiểm thử: `make test` chạy `tests/cases.sh` bằng cả `bash` và `myshell` rồi so sánh output.
+Kiểm thử: `make test` chạy `tests/cases.sh` bằng cả `bash` và `myshell` rồi so sánh output, sau đó chạy
+`tests/errors.sh` (các dòng lỗi cú pháp, ngoặc chưa đóng...) để chắc myshell báo lỗi và chạy tiếp, không sập.
 
 **Hạn chế (chưa làm):**
-- Chưa có `;`, `&&`, `||`, `2>`, `<<` (here-doc), gán biến dạng `A=1` (dùng `export A=1`).
+- Chưa có `;`, `&&`, `||`, `<<` (here-doc), gán biến dạng `A=1` (dùng `export A=1`).
+- Chưa có redirect theo số fd (`2>`, `2>&1`): myshell báo "chưa hỗ trợ" thay vì chạy sai.
+- `&` chỉ được đứng cuối dòng: `a & b` bị báo lỗi cú pháp (bash chạy `a` ở nền rồi chạy `b`).
+- Chưa có `~user` (chỉ có `~` và `~/...`).
 - Kết quả của `$VAR` và `` `..` `` không bị tách thành nhiều đối số như bash.
-- Chưa có Ctrl+Z / `bg` (dừng và tiếp tục job), chưa có lịch sử lệnh và tự hoàn thành bằng phím Tab.
+- Chưa có Ctrl+Z / `bg` (dừng và tiếp tục job): Ctrl+Z bị bỏ qua. Chưa có lịch sử lệnh và tự hoàn thành bằng phím Tab.
 - `fg` chỉ chờ job kết thúc; job nền đọc stdin từ `/dev/null`.
 
 ## 3. Phân công nhiệm vụ
@@ -101,7 +105,7 @@ myshell:/home/u/myshell/samples$ exit
 myshell/
 ├── src/         mã nguồn (shell.h, main.c, parser.c, expander.c, executor.c, jobs.c, builtins.c)
 ├── samples/     dữ liệu mẫu (file1.txt, file2.txt, fruits.txt, numbers.txt, notes.log)
-├── tests/       cases.sh, compare.sh (make test), demo_background.sh
+├── tests/       cases.sh, errors.sh, compare.sh (make test), demo_background.sh
 ├── Makefile
 ├── README.md    báo cáo này
 └── PHAN-CONG.md phân công chi tiết + lịch 2 tuần

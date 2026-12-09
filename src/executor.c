@@ -51,6 +51,7 @@ static void run_child(Pipeline *pl, int i, int in_fd, int out_fd, int unused_fd,
     Command *c = &pl->cmds[i];
     if (pl->background) setpgid(0, pgid);  /* nhóm riêng: Ctrl+C không giết job nền */
     signal(SIGINT, SIG_DFL);
+    signal(SIGQUIT, SIG_DFL);  /* shell bỏ qua Ctrl+\, lệnh con thì không */
     if (in_fd >= 0) {
         dup2(in_fd, 0);
         close(in_fd);
