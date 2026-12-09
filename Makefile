@@ -1,9 +1,9 @@
-CC     = gcc
-CFLAGS = -std=gnu11 -Wall -Wextra -g
-SRC    = $(wildcard src/*.c)
+CXX      = g++
+CXXFLAGS = -std=c++17 -Wall -Wextra -g
+SRC      = $(wildcard src/*.cpp)
 
-myshell: $(SRC) src/shell.h
-	$(CC) $(CFLAGS) -o $@ $(SRC)
+myshell: $(SRC) src/shell.hpp
+	$(CXX) $(CXXFLAGS) -o $@ $(SRC)
 
 test: myshell
 	sh tests/compare.sh

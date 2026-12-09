@@ -1,6 +1,6 @@
 # MyShell — Báo cáo tóm tắt
 
-**Đề tài 4:** Xây dựng ứng dụng shell (tương tự bash) — ngôn ngữ C, chạy trên Linux.
+**Đề tài 4:** Xây dựng ứng dụng shell (tương tự bash) — ngôn ngữ C++ (C++17), chạy trên Linux.
 
 ## 1. Các chức năng
 
@@ -23,12 +23,12 @@
 ### Kiến trúc
 
 ```
-dòng lệnh → parser.c → expander.c → executor.c ─┬→ builtins.c (chạy trong shell)
-            (tách từ,   (bỏ ngoặc,   (fork/exec, │
-             | < > &)    $VAR, `..`,  pipe, dup2) └→ jobs.c (job nền)
-                         glob *?)
+dòng lệnh → parser.cpp → expander.cpp → executor.cpp ─┬→ builtins.cpp (chạy trong shell)
+            (tách từ,    (bỏ ngoặc,     (fork/exec,   │
+             | < > &)    $VAR, `..`,    pipe, dup2)   └→ jobs.cpp (job nền)
+                         glob *?, ~)
 ```
-Các module chỉ phụ thuộc nhau qua `src/shell.h` (struct `Command`, `Pipeline`).
+Các module chỉ phụ thuộc nhau qua `src/shell.hpp` (struct `Command`, `Pipeline`).
 
 ## 2. Mức độ hoàn thiện
 
@@ -51,17 +51,17 @@ Kiểm thử: `make test` chạy `tests/cases.sh` bằng cả `bash` và `myshel
 
 | Thành viên | MSSV | Nhiệm vụ |
 |---|---|---|
-| Nguyễn Trọng Đăng | 202414613 | `parser.c`: tách lệnh, nhận diện ngoặc, `\|`, `<`, `>`, `>>`, `&`, báo lỗi cú pháp; `jobs.c`: bảng job nền, `jobs`, `fg` |
-| Nguyễn Đặng Anh Dũng | 202414619 | `expander.c`: ngoặc `'..'` `".."` `` `..` ``, biến `$VAR` `$?`, wildcard |
-| Nguyễn Lê Quang Anh | 202414611 | `executor.c`: fork/exec, pipe, redirect, chạy nền; dữ liệu mẫu, kiểm thử (`make test`) |
-| Đàm Thế Anh (nhóm trưởng) | 202414607 | `builtins.c`: các lệnh nội trú; `main.c`: vòng lặp chính, Ctrl+C/Ctrl+D; điều phối nhóm, review/merge code, tổng hợp báo cáo |
+| Nguyễn Trọng Đăng | 202414613 | `parser.cpp`: tách lệnh, nhận diện ngoặc, `\|`, `<`, `>`, `>>`, `&`, báo lỗi cú pháp; `jobs.cpp`: bảng job nền, `jobs`, `fg` |
+| Nguyễn Đặng Anh Dũng | 202414619 | `expander.cpp`: ngoặc `'..'` `".."` `` `..` ``, biến `$VAR` `$?`, wildcard |
+| Nguyễn Lê Quang Anh | 202414611 | `executor.cpp`: fork/exec, pipe, redirect, chạy nền; dữ liệu mẫu, kiểm thử (`make test`) |
+| Đàm Thế Anh (nhóm trưởng) | 202414607 | `builtins.cpp`: các lệnh nội trú; `main.cpp`: vòng lặp chính, Ctrl+C/Ctrl+D; điều phối nhóm, review/merge code, tổng hợp báo cáo |
 
 Chi tiết: xem `PHAN-CONG.md`.
 
 ## 4. Hướng dẫn cài đặt, dịch và sử dụng
 
 ### Yêu cầu
-Linux (Ubuntu, Debian, ...) hoặc WSL trên Windows, có `gcc` và `make`:
+Linux (Ubuntu, Debian, ...) hoặc WSL trên Windows, có `g++` và `make`:
 ```sh
 sudo apt install build-essential
 ```
@@ -103,7 +103,7 @@ myshell:/home/u/myshell/samples$ exit
 ### Cấu trúc thư mục
 ```
 myshell/
-├── src/         mã nguồn (shell.h, main.c, parser.c, expander.c, executor.c, jobs.c, builtins.c)
+├── src/         mã nguồn (shell.hpp, main.cpp, parser.cpp, expander.cpp, executor.cpp, jobs.cpp, builtins.cpp)
 ├── samples/     dữ liệu mẫu (file1.txt, file2.txt, fruits.txt, numbers.txt, notes.log)
 ├── tests/       cases.sh, errors.sh, compare.sh (make test), demo_background.sh
 ├── Makefile
