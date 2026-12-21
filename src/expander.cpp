@@ -16,17 +16,17 @@
 #include <unistd.h>
 #include "shell.hpp"
 
-/* ký tự thứ k, hoặc '\0' nếu đã hết chuỗi */
+
 static char at(const std::string &s, size_t k) { return k < s.size() ? s[k] : '\0'; }
 
 namespace {
 struct Field {
     std::string lit, pat;
-    bool wild = false;    /* có * ? [ không nằm trong ngoặc */
-    bool quoted = false;  /* có dấu ngoặc: đối số rỗng vẫn giữ lại (vd "") */
+    bool wild = false;    
+    bool quoted = false;  
 };
 
-/* 1 từ thô có thể expand ra nhiều đối số: `cur` đang ghép, `done` đã xong */
+
 struct Word {
     Field cur;
     std::vector<Field> done;
@@ -42,8 +42,7 @@ struct Word {
     {
         for (char c : s) put(c, true);
     }
-    /* kết quả $VAR / `lệnh` không nằm trong ngoặc: dấu cách, tab, xuống dòng ngăn cách
-     * các đối số; ký tự * ? [ trong kết quả vẫn được expand wildcard (như bash) */
+    
     void put_split(const std::string &s)
     {
         for (char c : s) {
@@ -53,16 +52,16 @@ struct Word {
                 put(c, false);
         }
     }
-    /* kết thúc đối số đang ghép; rỗng mà không có ngoặc ($KHONG_CO) thì bỏ */
+
     void end_field()
     {
         if (!cur.lit.empty() || cur.quoted) done.push_back(cur);
         cur = Field{};
     }
 };
-}  // namespace
+}  
 
-/* $NAME, ${NAME}, $? — i trỏ vào '$', trả về vị trí sau biến */
+
 static size_t expand_var(Word &w, const std::string &s, size_t i, bool quoted)
 {
     i++;
@@ -76,7 +75,7 @@ static size_t expand_var(Word &w, const std::string &s, size_t i, bool quoted)
     while (std::isalnum(static_cast<unsigned char>(at(s, i))) || at(s, i) == '_') name += s[i++];
     if (brace && at(s, i) == '}') i++;
     if (name.empty() && !brace) {
-        w.put('$', true);  /* '$' đứng một mình là ký tự thường */
+        w.put('$', true);  
         return i;
     }
     if (const char *v = std::getenv(name.c_str())) {
@@ -88,10 +87,9 @@ static size_t expand_var(Word &w, const std::string &s, size_t i, bool quoted)
     return i;
 }
 
-/* `lệnh` — chạy lệnh bằng chính shell này trong tiến trình con, lấy stdout qua pipe */
+
 static size_t expand_cmd(Word &w, const std::string &s, size_t i, bool quoted)
 {
-    /* tìm dấu đóng theo đúng quy tắc của read_word (bỏ qua \x), parser đã đảm bảo có */
     size_t end = i + 1;
     while (end < s.size() && s[end] != '`') end += s[end] == '\\' && at(s, end + 1) ? 2 : 1;
     std::string inner = s.substr(i + 1, end - i - 1);
@@ -109,7 +107,7 @@ static size_t expand_cmd(Word &w, const std::string &s, size_t i, bool quoted)
         close(fd[1]);
         int st = run_line(inner);
         std::cout.flush();
-        _exit(st);  /* không dùng exit(): nó kéo lùi vị trí đọc file script dùng chung với shell cha */
+        _exit(st);  
     }
     close(fd[1]);
 
@@ -129,8 +127,8 @@ static size_t expand_cmd(Word &w, const std::string &s, size_t i, bool quoted)
     else
         std::perror("fork");
 
-    out.erase(std::remove(out.begin(), out.end(), '\0'), out.end());  /* bash cũng bỏ byte NUL */
-    while (!out.empty() && out.back() == '\n') out.pop_back();       /* bỏ \n cuối như bash */
+    out.erase(std::remove(out.begin(), out.end(), '\0'), out.end());  
+    while (!out.empty() && out.back() == '\n') out.pop_back();       
     if (quoted)
         w.put_str(out);
     else
@@ -138,14 +136,14 @@ static size_t expand_cmd(Word &w, const std::string &s, size_t i, bool quoted)
     return end + 1;
 }
 
-/* Expand 1 từ thô, thêm 0..n phần tử vào argv */
+
 static void expand_word(const std::string &s, Args &argv)
 {
     Word w;
     size_t i = 0;
     const char *home = std::getenv("HOME");
     if (at(s, 0) == '~' && (at(s, 1) == '\0' || at(s, 1) == '/') && home) {
-        w.put_str(home);  /* ~ và ~/... -> $HOME (không làm ~user) */
+        w.put_str(home);  
         i = 1;
     }
     while (i < s.size()) {
@@ -192,7 +190,7 @@ static void expand_word(const std::string &s, Args &argv)
             globfree(&g);
             if (r == 0) continue;
         }
-        argv.push_back(f.lit);  /* không khớp file nào -> giữ nguyên chữ (như bash) */
+        argv.push_back(f.lit);  
     }
 }
 
