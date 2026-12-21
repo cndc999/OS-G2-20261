@@ -27,7 +27,7 @@ Các module chỉ nói chuyện qua `src/shell.hpp` — **muốn sửa `shell.hp
 
 ### Nguyễn Lê Quang Anh — `executor.cpp`, kiểm thử
 - Hiểu: `fork` → `dup2` (pipe/redirect) → `execvp`; cha đóng đầu pipe thừa rồi `waitpid`.
-- Hiểu vì sao job nền có process group riêng (`setpgid`): Ctrl+C không giết job nền.
+- Hiểu vì sao job nền có process group riêng (`setpgid`).
 - Giữ `tests/cases.sh` + `make test` (so output với bash), bổ sung case khi các bạn sửa code.
 - Kiểm thử: `cat fruits.txt | sort | uniq -c`, `sort < numbers.txt > out.txt`, `ls /khong/co | wc -l`, lệnh không tồn tại.
 - Viết phần "Executor" và "Kiểm thử" trong báo cáo.
