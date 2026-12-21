@@ -31,7 +31,7 @@ static bool apply_redirects(const Command &c)
     return true;
 }
 
-/* Built-in đơn lẻ chạy ngay trong shell (để cd/export có tác dụng); redirect tạm rồi khôi phục */
+
 static int run_builtin_here(const Command &c, Builtin fn)
 {
     int save_in = dup(0), save_out = dup(1), st = 1;
@@ -44,18 +44,18 @@ static int run_builtin_here(const Command &c, Builtin fn)
     return st;
 }
 
-/* Tiến trình con: nối stdin/stdout, redirect, rồi exec. Không bao giờ return. */
+
 [[noreturn]] static void run_child(const Pipeline &pl, size_t i, int in_fd, int out_fd, int unused_fd, pid_t pgid)
 {
     const Command &c = pl.cmds[i];
-    if (pl.background) setpgid(0, pgid);  /* nhóm riêng: Ctrl+C không giết job nền */
+    if (pl.background) setpgid(0, pgid);  
     std::signal(SIGINT, SIG_DFL);
-    std::signal(SIGQUIT, SIG_DFL);        /* shell bỏ qua Ctrl+\, lệnh con thì không */
+    std::signal(SIGQUIT, SIG_DFL);        
     if (in_fd >= 0) {
         dup2(in_fd, 0);
         close(in_fd);
     } else if (pl.background) {
-        int nul = open("/dev/null", O_RDONLY);  /* job nền không đọc bàn phím */
+        int nul = open("/dev/null", O_RDONLY);  
         dup2(nul, 0);
         close(nul);
     }
@@ -72,7 +72,7 @@ static int run_builtin_here(const Command &c, Builtin fn)
         std::cout.flush();
         _exit(st);
     }
-    std::vector<char *> args;  /* execvp cần mảng char* kết thúc bằng NULL */
+    std::vector<char *> args;  
     for (const std::string &a : c.argv) args.push_back(const_cast<char *>(a.c_str()));
     args.push_back(nullptr);
     execvp(args[0], args.data());
@@ -94,7 +94,7 @@ int execute_pipeline(Pipeline &pl)
 
     std::vector<pid_t> pids;
     pid_t pgid = 0;
-    int prev = -1;  /* đầu đọc của pipe phía trước */
+    int prev = -1;  
     std::cout.flush();
     for (size_t i = 0; i < n; i++) {
         int fd[2] = {-1, -1};
@@ -134,7 +134,7 @@ int execute_pipeline(Pipeline &pl)
     int st = 0;
     for (size_t i = 0; i < pids.size(); i++) {
         int s = 0;
-        while (waitpid(pids[i], &s, 0) < 0 && errno == EINTR) {}  /* Ctrl+C: con chết, shell chờ tiếp */
+        while (waitpid(pids[i], &s, 0) < 0 && errno == EINTR) {}  
         if (i == pids.size() - 1) st = WIFEXITED(s) ? WEXITSTATUS(s) : 128 + WTERMSIG(s);
     }
     return st;

@@ -10,39 +10,39 @@
 using Args = std::vector<std::string>;
 
 struct Command {
-    Args words;                       /* từ THÔ từ parser, còn nguyên ' " ` để expander xử lý */
-    Args argv;                        /* sau expander: sẵn sàng cho execvp */
-    std::optional<std::string> in;    /* file redirect < (không có thì rỗng) */
-    std::optional<std::string> out;   /* file redirect > hoặc >> */
-    bool append = false;              /* true nếu là >> */
+    Args words;                      
+    Args argv;                        
+    std::optional<std::string> in;    
+    std::optional<std::string> out;   
+    bool append = false;              
 };
 
 struct Pipeline {
-    std::vector<Command> cmds;        /* cmd1 | cmd2 | ... */
-    bool background = false;          /* true nếu có & ở cuối dòng */
-    std::string line;                 /* dòng lệnh gốc, để in trong `jobs` */
+    std::vector<Command> cmds;        
+    bool background = false;         
+    std::string line;                 
 };
 
-extern int last_status;               /* exit status của lệnh cuối, dùng cho $? */
+extern int last_status;               
 
-/* main.cpp — Thành viên 4 */
-int run_line(const std::string &line);              /* parse + expand + execute 1 dòng */
+/* main.cpp */
+int run_line(const std::string &line);              
 
-/* parser.cpp — Thành viên 1 */
-bool parse_line(const std::string &line, Pipeline &pl);   /* false = lỗi cú pháp */
+/* parser.cpp */
+bool parse_line(const std::string &line, Pipeline &pl);   
 
-/* expander.cpp — Thành viên 2 */
-bool expand_pipeline(Pipeline &pl);                 /* false = lỗi */
+/* expander.cpp */
+bool expand_pipeline(Pipeline &pl);                
 
-/* executor.cpp — Thành viên 3 */
-int execute_pipeline(Pipeline &pl);                 /* trả về exit status */
+/* executor.cpp */
+int execute_pipeline(Pipeline &pl);                
 
-/* jobs.cpp — Thành viên 1 */
-int  jobs_add(pid_t pgid, const std::string &cmd);  /* trả về số thứ tự job */
-void jobs_reap();                                   /* dọn job nền đã xong, in "Done" */
+/* jobs.cpp */
+int  jobs_add(pid_t pgid, const std::string &cmd);  
+void jobs_reap();                                   
 void jobs_print();
-int  jobs_fg(int id);                               /* id = 0: job mới nhất */
+int  jobs_fg(int id);                               
 
-/* builtins.cpp — Thành viên 4 */
+/* builtins.cpp */
 using Builtin = int (*)(const Args &argv);
-Builtin builtin_find(const std::string &name);      /* nullptr nếu không phải lệnh nội trú */
+Builtin builtin_find(const std::string &name);      

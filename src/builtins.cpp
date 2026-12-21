@@ -1,4 +1,4 @@
-/* builtins.cpp — lệnh nội trú. Thêm lệnh mới = viết hàm + thêm 1 dòng vào bảng `table`. */
+
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
@@ -28,7 +28,7 @@ static int bi_cd(const Args &argv)
         return 1;
     }
     std::error_code ec;
-    std::string old = std::filesystem::current_path(ec).string();  /* lỗi -> chuỗi rỗng */
+    std::string old = std::filesystem::current_path(ec).string();  
     if (chdir(dir) < 0) {
         std::cerr << "cd: " << dir << ": " << std::strerror(errno) << "\n";
         return 1;
@@ -79,12 +79,9 @@ static int bi_exit(const Args &argv)
         }
     }
     std::cout.flush();
-    /* _exit thay vì exit(): exit có thể chạy trong tiến trình con (exit | cat) và kéo lùi
-     * vị trí đọc file script dùng chung với shell cha */
     _exit(st & 0xff);
 }
 
-/* tên hợp lệ: chữ cái hoặc _ đứng đầu, sau đó chữ, số, _ (setenv không tự kiểm tra) */
 static bool valid_name(const std::string &n)
 {
     auto word_char = [](unsigned char c) { return std::isalnum(c) || c == '_'; };
@@ -101,7 +98,7 @@ static int bi_export(const Args &argv)
     int st = 0;
     for (size_t i = 1; i < argv.size(); i++) {
         size_t eq = argv[i].find('=');
-        if (eq == std::string::npos) continue;  /* `export NAME` không có giá trị: bỏ qua */
+        if (eq == std::string::npos) continue;  
         std::string name = argv[i].substr(0, eq);
         if (!valid_name(name) || setenv(name.c_str(), argv[i].c_str() + eq + 1, 1) < 0) {
             std::cerr << "export: '" << name << "': tên không hợp lệ\n";

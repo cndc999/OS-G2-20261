@@ -11,24 +11,21 @@
 namespace {
 struct Job {
     int id;
-    pid_t pgid;  /* mọi tiến trình của job chung 1 process group */
+    pid_t pgid;  
     std::string cmd;
 };
 
 std::vector<Job> jobs;
 
-/* pid của shell đã tạo job. Tiến trình con (jobs | cat, `jobs`) không waitpid được
- * các job này: waitpid trả ECHILD và job bị báo nhầm là Done. */
 pid_t owner = 0;
 
-/* Dọn mọi tiến trình đã xong trong nhóm; true nếu cả nhóm đã xong */
 bool job_done(const Job &j)
 {
     pid_t r;
     while ((r = waitpid(-j.pgid, nullptr, WNOHANG)) > 0) {}
     return r < 0 && errno == ECHILD;
 }
-}  // namespace
+}  
 
 int jobs_add(pid_t pgid, const std::string &cmd)
 {
@@ -76,7 +73,7 @@ int jobs_fg(int id)
         if (r > 0) {
             st = WIFEXITED(s) ? WEXITSTATUS(s) : 128 + WTERMSIG(s);
         } else if (errno == EINTR) {
-            kill(-it->pgid, SIGINT);  /* job ở nhóm khác nên tự chuyển Ctrl+C cho nó */
+            kill(-it->pgid, SIGINT);  
         } else {
             break;
         }

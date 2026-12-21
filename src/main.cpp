@@ -35,20 +35,16 @@ int main(int argc, char **argv)
     }
     bool interactive = in == stdin && isatty(STDIN_FILENO);
 
-    /* Chỉ ở chế độ tương tác. Khi chạy script, Ctrl+C dừng cả script như bash. */
+    
     if (interactive) {
-        /* Ctrl+C không giết shell. Không dùng SA_RESTART để getline bị ngắt -> in lại prompt.
-         * Handler tự reset về mặc định khi tiến trình con exec. */
         struct sigaction sa {};
         sa.sa_handler = on_sigint;
         sigaction(SIGINT, &sa, nullptr);
-        std::signal(SIGQUIT, SIG_IGN);  /* Ctrl+\ không giết shell; run_child đặt lại mặc định */
-        /* shortcut: chưa có job control nên Ctrl+Z bị bỏ qua, lệnh con cũng thừa hưởng;
-         * muốn có Ctrl+Z/bg thì phải chờ bằng WUNTRACED và quản lý job bị dừng. */
+        std::signal(SIGQUIT, SIG_IGN);  
         std::signal(SIGTSTP, SIG_IGN);
     }
 
-    /* Dùng ::getline của POSIX thay vì std::getline: cần phân biệt Ctrl+C (EINTR) với EOF. */
+   
     char *buf = nullptr;
     size_t cap = 0;
     for (;;) {
@@ -64,7 +60,7 @@ int main(int argc, char **argv)
                 clearerr(in);
                 continue;
             }
-            break;  /* EOF (Ctrl+D) */
+            break;  
         }
         std::string line(buf);
         run_line(line.substr(0, line.find_first_of("\r\n")));
